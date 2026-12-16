@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "insource",
+  "description": "Marketplace for the Insource plugin.",
+  "owner": {
+    "name": "ThomasRuss"
+  },
+  "plugins": [
+    {
+      "name": "insource",
+      "description": "Opus orchestrates a local worker model; acceptance tests decide.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}

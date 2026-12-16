@@ -1,0 +1,5 @@
+{
+  "name": "insource",
+  "version": "1.0.0",
+  "description": "Opus plans, specs, tests and reviews; a local model implements; Opus-written acceptance tests decide. Runs only when you type /insource."
+}

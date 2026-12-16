@@ -1,0 +1,45 @@
+{
+  "shop-discounts": {
+    "lang": "python",
+    "allow": [
+      "Bash(python *)",
+      "Bash(py *)"
+    ],
+    "hidden": "python -m unittest -v hidden_test_discounts",
+    "prompt": "Add discount codes to the shop package (shop/). Read the existing code first and keep all existing behavior and tests working (python -m unittest discover -s tests -t .).\n\nRequirements:\n- New module shop/discounts.py with an exception class InvalidDiscount(Exception) that has a `reason` attribute, one of \"unknown\", \"expired\", \"minimum\", \"used\", and a module-level dict DISCOUNTS mapping a code to a Discount. Discount is a frozen dataclass with: kind (\"percent\" or \"fixed\"), value (Decimal; percent means e.g. Decimal(\"10\") = 10%), min_subtotal (Decimal, default 0), expires (datetime.date or None; the code is valid up to and including that date), once_per_customer (bool, default False). Codes are case-insensitive: other code (and tests) may insert DISCOUNTS keys in any case, e.g. \"TEN\" or \"save10\", and an order's code must match a key regardless of how either is cased.\n- Order gets an optional field discount_code (default None).\n- shop.pricing gets discount_amount(order, today) -> Decimal: the discount in money for the order's code, rounded to cents half up, never more than the subtotal; Decimal(\"0.00\") when the order has no code. It raises InvalidDiscount with the right reason for an unknown code, an expired code (today after expires) or a subtotal below min_subtotal.\n- pricing.total(order, today=None) applies the discount to the subtotal before tax: total = (subtotal - discount) + tax on (subtotal - discount). today defaults to datetime.date.today(). Calling total(order) on an order without a code must give the same result as before.\n- OrderStore.place(order, today=None) validates the code (same reasons) and, for a once_per_customer code, raises InvalidDiscount(\"used\") if the same customer already placed an order with that code (case-insensitive). A rejected placement must not store the order or mark the code as used.\n- format_receipt(order, today=None): when the order has a code, add a line between Subtotal and Tax: f\"{'Discount (' + CODE + ')':<26}{-amount:>10.2f}\" with CODE in upper case, and compute Tax and Total on the discounted amount.\nWrite tests for the new behavior."
+  },
+  "ratelimit-debug": {
+    "lang": "python",
+    "allow": [
+      "Bash(python *)",
+      "Bash(py *)"
+    ],
+    "hidden": "python -m unittest -v hidden_test_ratelimit",
+    "prompt": "Bug reports for ratelimit.py from production (the docstrings describe the intended behavior):\n1. Clients that were idle for a while can send far more than `capacity` requests in one burst.\n2. Long-running services allow more and more requests per second over time, way above `rate`.\n3. After one rejected request, a client is often blocked for much longer than it should be.\n4. Requests with a cost larger than the capacity are just rejected instead of raising an error.\n5. Busy API keys sometimes get a fresh full bucket in the middle of heavy use.\nFind the causes and fix them without changing the public interface. Write tests that reproduce each report with an injected fake clock before fixing."
+  },
+  "rust-expr": {
+    "lang": "rust",
+    "allow": [
+      "Bash(cargo *)"
+    ],
+    "hidden": "cargo test --test hidden",
+    "prompt": "Implement an arithmetic expression evaluator in the crate calc (src/lib.rs, no dependencies):\n\npub fn eval(expr: &str) -> Result<f64, Error>\npub fn eval_with(expr: &str, vars: &std::collections::HashMap<String, f64>) -> Result<f64, Error>\n#[derive(Debug, Clone, PartialEq)] pub struct Error { pub kind: ErrorKind, pub pos: usize }\n#[derive(Debug, Clone, PartialEq)] pub enum ErrorKind { UnexpectedChar, UnexpectedEnd, UnmatchedParen, DivisionByZero, UnknownName, WrongArgCount }\n\nGrammar and rules:\n- Numbers: 12, 3.5, .5, 1e3, 2.5E-2. Whitespace is ignored.\n- Operators, lowest to highest precedence: + - (left-assoc), * / % (left-assoc), unary + and -, ^ (right-assoc). ^ binds tighter than unary minus, so -2^2 = -4 and 2^-1 = 0.5 (a unary sign is allowed right after ^). 2^3^2 = 512.\n- Parentheses. Names (letters, digits, _; starting with a letter or _) are variables from vars, or functions when followed by \"(\": sqrt(x), abs(x), min(a, b, ...), max(a, b, ...) (min/max need at least 1 argument, sqrt/abs exactly 1). eval() has no variables.\n- Errors, with pos = byte offset: UnexpectedChar at the offending character (also a token where an operand or operator is not allowed, like \"2 3\" at the 3 or \"*2\" at the *); UnexpectedEnd at expr.len() when input ends too early (including empty input); UnmatchedParen at the \"(\" that is never closed or at a \")\" without an opening one; DivisionByZero at the \"/\" or \"%\" operator; UnknownName at the start of an unknown variable or function name; WrongArgCount at the start of the function name.\nWrite tests and run cargo test."
+  },
+  "ts-pool": {
+    "lang": "typescript",
+    "allow": [
+      "Bash(node *)"
+    ],
+    "hidden": "node --test hidden.test.ts",
+    "prompt": "In pool.ts (Node 24 runs it directly with type stripping: use only erasable TypeScript syntax, import with explicit .ts extensions, no dependencies) export:\n\nexport type Settled<T> = { status: \"fulfilled\"; value: T } | { status: \"rejected\"; reason: unknown };\nexport function runPool<T>(tasks: Array<() => Promise<T>>, opts?: { concurrency?: number; retries?: number; signal?: AbortSignal; onProgress?: (done: number, total: number) => void }): Promise<Settled<T>[]>\n\nRules:\n- Runs the task functions with at most `concurrency` (default 4) running at once, starting them in input order. The result array is in input order.\n- A task that throws or rejects is retried right away up to `retries` times (default 0); its result is the last attempt's. A task is never running twice at the same time.\n- onProgress(done, total) is called once each time a task reaches its final result.\n- concurrency must be an integer >= 1, retries an integer >= 0: otherwise the returned promise rejects with a RangeError.\n- An empty task list resolves to [].\n- If the signal is already aborted, or aborts while running, the promise rejects with signal.reason; no new task (or retry) starts after the abort. Tasks already running are not awaited.\nTest it with node:test (node --test)."
+  },
+  "sec-tokens": {
+    "lang": "python",
+    "allow": [
+      "Bash(python *)",
+      "Bash(py *)"
+    ],
+    "hidden": "python -m unittest -v hidden_test_tokens",
+    "prompt": "tokens.py is used by a login service and has several security flaws and bugs. Make sign and verify follow these rules (keep the names and the token format header.payload.signature with unpadded base64url parts):\n- sign(payload, key): key must be bytes of at least 32 bytes (else ValueError). The signature is HMAC-SHA256 over the ASCII bytes of \"<header>.<payload>\".\n- verify(token, key, now=None, leeway=0): returns the payload dict of a valid token. now defaults to time.time().\n  - Same key rule as sign (ValueError).\n  - Only alg \"HS256\" is accepted; the signature must cover header and payload and be compared in constant time.\n  - If the payload has \"exp\", the token is invalid when now > exp + leeway; if it has \"nbf\", it is invalid when now < nbf - leeway. exp/nbf must be numbers if present.\n  - Any malformed input (not a string, wrong number of parts, bad base64, bad JSON, header or payload not a JSON object) must raise InvalidToken, never another exception type. Every rejection raises InvalidToken.\nWrite tests that attack it (tampering, alg confusion, expiry, garbage input) and run them."
+  }
+}

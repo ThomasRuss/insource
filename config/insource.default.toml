@@ -1,0 +1,46 @@
+# Insource defaults. Override any key in ~/.claude/insource/insource.toml
+# (or insource.toml in the folder named by INSOURCE_HOME); tables are merged key by key.
+# Works with any local server that speaks the Anthropic API: set [backend] url (and start, if Insource
+# should start it), and [worker] model to the model name the server uses.
+
+[backend]
+url = "http://127.0.0.1:8080"
+start = ""                              # command line that starts the server, run in its own window, e.g.
+                                        # 'C:\my-server\start.bat'. Empty: you start the server yourself.
+startup_timeout = 180                   # seconds until the server answers (and reports the model as loaded)
+
+[worker]
+claude = ["claude"]                     # command list; first item is looked up on PATH
+model = ""                              # required: the model name your server uses
+auth_token = "local-dummy"              # dummy: your Claude login never reaches the local server
+home = ".insource/home"                # CLAUDE_CONFIG_DIR for the worker (relative = inside the project, git-ignored)
+timeout = 480                           # seconds per worker attempt (worker + tests stay under one 10-min Bash call)
+test_timeout = 90                       # seconds for the acceptance test command
+command_timeout = 180                   # a command the worker runs (tests, builds) is killed after this many seconds
+infra_retry_wait = 30                   # seconds before the one retry after an infra error
+tools = "Read,Edit,Write,Glob,Grep,Bash"
+deny = ["WebFetch", "WebSearch",
+        "Bash(git commit:*)", "Bash(git push:*)", "Bash(git reset:*)", "Bash(git checkout:*)",
+        "Bash(git restore:*)", "Bash(git clean:*)", "Bash(git stash:*)", "Bash(git switch:*)",
+        "Bash(curl:*)", "Bash(wget:*)", "Bash(Invoke-WebRequest:*)", "Bash(Invoke-RestMethod:*)"]
+
+[worker.env]
+CLAUDE_CODE_MAX_CONTEXT_TOKENS = "262144"
+CLAUDE_CODE_AUTO_COMPACT_WINDOW = "200000"
+CLAUDE_CODE_MAX_OUTPUT_TOKENS = "16000"
+API_TIMEOUT_MS = "1800000"
+CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "1"
+
+[run]
+on_fail = "return"                      # after a failed attempt: "return" it to the worker with a diagnosis, or "fix" it in Opus
+return_rounds = 2                       # max return rounds per task (3 worker attempts); fewer if a round makes no progress
+
+[git]
+branch_prefix = "insource/"
+
+[secrets]
+# the worker may not read or write files matching these (any folder)
+patterns = [".env", ".env.*", "*.pem", "*.key", "*.pfx", "id_rsa*", "id_ed25519*", "credentials*", "*secret*", "*.token"]
+
+[output]
+max_chars = 4000
